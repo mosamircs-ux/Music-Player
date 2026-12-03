@@ -28,6 +28,8 @@
 -keepnames class org.jaudiotagger.**
 -dontwarn org.jaudiotagger.**
 
-# Google Mobile Ads (AdMob)
+# Google Mobile Ads (AdMob) & User Messaging Platform (UMP)
 -keep class com.google.android.gms.ads.** { *; }
 -dontwarn com.google.android.gms.ads.**
+-keep class com.google.android.ump.** { *; }
+-dontwarn com.google.android.ump.**

@@ -14,7 +14,7 @@ class App : Application() {
         super.onCreate()
         applyPulseBeatDefaultTheme()
         checkUseEnglish()
-        AdMobHelper.initialize(this)
+        AdMobHelper.initializeIfConsented(this)
         initController()
     }
 

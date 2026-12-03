@@ -94,7 +94,11 @@ class TrackActivity : SimpleControllerActivity(), PlaybackSpeedListener {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         setupEdgeToEdge(padBottomSystem = listOf(binding.adBannerContainer))
-        bannerAdView = AdMobHelper.loadAdaptiveBanner(this, binding.adBannerContainer)
+        binding.adBannerContainer.post {
+            if (bannerAdView == null && !isFinishing && !isDestroyed) {
+                bannerAdView = AdMobHelper.loadAdaptiveBanner(this, binding.adBannerContainer)
+            }
+        }
         nextTrackPlaceholder =
             resources.getColoredDrawableWithColor(R.drawable.ic_headset, getProperTextColor())
         setupButtons()

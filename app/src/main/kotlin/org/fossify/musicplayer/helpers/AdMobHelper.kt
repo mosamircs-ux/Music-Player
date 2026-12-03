@@ -17,7 +17,10 @@ import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.ump.ConsentRequestParameters
+import com.google.android.ump.UserMessagingPlatform
 import org.fossify.musicplayer.BuildConfig
+import java.util.concurrent.atomic.AtomicBoolean
 
 object AdMobHelper {
     private const val TAG = "PulseBeatAdMob"
@@ -30,6 +33,59 @@ object AdMobHelper {
     private var isLoadingInterstitial = false
     private var lastInterstitialShownAt = 0L
     private var transitionCounter = 0
+
+    fun initializeIfConsented(context: Context) {
+        try {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(context.applicationContext)
+            if (consentInfo.canRequestAds()) {
+                initialize(context.applicationContext)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "UMP check skipped: ${e.message}")
+        }
+    }
+
+    fun requestConsentAndInitialize(activity: Activity, onCanRequestAds: () -> Unit) {
+        try {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+            val params = ConsentRequestParameters.Builder().build()
+            val notified = AtomicBoolean(false)
+
+            fun triggerReadyOnce() {
+                initialize(activity.applicationContext)
+                if (notified.compareAndSet(false, true)) {
+                    onCanRequestAds()
+                }
+            }
+
+            if (consentInfo.canRequestAds()) {
+                triggerReadyOnce()
+            }
+
+            consentInfo.requestConsentInfoUpdate(
+                activity,
+                params,
+                {
+                    UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { loadError ->
+                        if (loadError != null) {
+                            Log.w(TAG, "UMP form error: ${loadError.message}")
+                        }
+                        if (consentInfo.canRequestAds()) {
+                            triggerReadyOnce()
+                        }
+                    }
+                },
+                { requestError ->
+                    Log.w(TAG, "UMP consent update failed: ${requestError.message}")
+                    if (consentInfo.canRequestAds()) {
+                        triggerReadyOnce()
+                    }
+                }
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "UMP consent flow skipped: ${e.message}")
+        }
+    }
 
     fun initialize(context: Context) {
         if (isInitialized) return
@@ -45,6 +101,12 @@ object AdMobHelper {
 
     fun loadAdaptiveBanner(activity: Activity, container: FrameLayout): AdView? {
         return try {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+            if (!consentInfo.canRequestAds()) {
+                container.visibility = View.GONE
+                return null
+            }
+
             val adUnitId = BuildConfig.ADMOB_BANNER_ID
             if (adUnitId.isBlank()) {
                 container.visibility = View.GONE
@@ -85,6 +147,9 @@ object AdMobHelper {
 
     fun preloadInterstitial(context: Context) {
         if (isLoadingInterstitial || interstitialAd != null) return
+        val consentInfo = UserMessagingPlatform.getConsentInformation(context.applicationContext)
+        if (!consentInfo.canRequestAds()) return
+
         val adUnitId = BuildConfig.ADMOB_INTERSTITIAL_ID
         if (adUnitId.isBlank()) return
 

@@ -162,6 +162,7 @@ detekt {
 dependencies {
     implementation(libs.fossify.commons)
     implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
     implementation(libs.eventbus)
     implementation(libs.androidx.media)
     implementation(libs.androidx.swiperefreshlayout)

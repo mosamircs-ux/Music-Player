@@ -65,7 +65,15 @@ class MainActivity : SimpleMusicActivity() {
         storeStateVariables()
         setupTabs()
         setupCurrentTrackBar(binding.currentTrackBar.root)
-        bannerAdView = AdMobHelper.loadAdaptiveBanner(this, binding.adBannerContainer)
+        AdMobHelper.requestConsentAndInitialize(this) {
+            if (bannerAdView == null && !isFinishing && !isDestroyed) {
+                binding.adBannerContainer.post {
+                    if (bannerAdView == null && !isFinishing && !isDestroyed) {
+                        bannerAdView = AdMobHelper.loadAdaptiveBanner(this, binding.adBannerContainer)
+                    }
+                }
+            }
+        }
 
         handlePermission(getPermissionToRequest()) {
             if (it) {
